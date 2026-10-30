@@ -1,0 +1,164 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Payment API",
+    "version": "1.0.0",
+    "description": "Payment API — платежи, возвраты, счета и webhook платёжного провайдера.",
+    "contact": {
+      "email": "dsafoev40@gmail.com"
+    }
+  },
+  "tags": [
+    {
+      "name": "Provider Webhook",
+      "description": "Callback платёжного провайдера"
+    },
+    {
+      "name": "Staff Payments",
+      "description": "Оплата на стойке и просмотр платежа администратором"
+    }
+  ],
+  "paths": {
+    "/v1/payment/webhook": {
+      "post": {
+        "tags": [
+          "Provider Webhook"
+        ],
+        "summary": "Callback платёжного провайдера",
+        "description": "Принимает результат оплаты от провайдера и транслирует его во внутреннее событие",
+        "operationId": "paymentWebhook",
+        "parameters": [
+          {
+            "name": "X-Provider-Secret",
+            "in": "header",
+            "required": true,
+            "description": "Секрет для проверки webhook",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "payment-request-models.json#/components/schemas/PaymentWebhookRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Webhook обработан",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "payment-response-models.json#/components/schemas/PaymentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "../common/common-contract.json#/components/responses/ValidationErrorResponse"
+          },
+          "401": {
+            "$ref": "../common/common-contract.json#/components/responses/UnauthorizedErrorResponse"
+          },
+          "404": {
+            "$ref": "../common/common-contract.json#/components/responses/NotFoundErrorResponse"
+          },
+          "409": {
+            "$ref": "../common/common-contract.json#/components/responses/ConflictErrorResponse"
+          }
+        }
+      }
+    },
+    "/v1/payment/staff/payments": {
+      "post": {
+        "tags": [
+          "Staff Payments"
+        ],
+        "summary": "Приём оплаты на стойке",
+        "description": "Администратор принимает оплату наличными или терминалом. Платёж сразу переводится в COMPLETED",
+        "operationId": "createStaffPayment",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "payment-request-models.json#/components/schemas/CreateStaffPaymentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Оплата принята",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "payment-response-models.json#/components/schemas/PaymentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "../common/common-contract.json#/components/responses/ValidationErrorResponse"
+          },
+          "401": {
+            "$ref": "../common/common-contract.json#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "../common/common-contract.json#/components/responses/ForbiddenErrorResponse"
+          },
+          "409": {
+            "$ref": "../common/common-contract.json#/components/responses/ConflictErrorResponse"
+          }
+        }
+      }
+    },
+    "/v1/payment/staff/payments/{bookingId}": {
+      "get": {
+        "tags": [
+          "Staff Payments"
+        ],
+        "summary": "Платёж по брони",
+        "description": "Возвращает платёж и счёт по идентификатору брони. Доступно администратору/менеджеру",
+        "operationId": "getStaffPayment",
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Платёж найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "payment-response-models.json#/components/schemas/PaymentResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "../common/common-contract.json#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "../common/common-contract.json#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "../common/common-contract.json#/components/responses/NotFoundErrorResponse"
+          }
+        }
+      }
+    }
+  }
+}

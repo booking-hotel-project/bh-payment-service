@@ -1,0 +1,67 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261026-3_create_invoice_table
+      author: Safoev.DZ
+      changes:
+        - createTable:
+            tableName: invoice
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: booking_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: number
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: amount
+                  type: numeric(12,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: currency
+                  type: varchar(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: issued_at
+                  type: timestamp with time zone
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: paid_at
+                  type: timestamp with time zone
+
+        - addUniqueConstraint:
+            tableName: invoice
+            columnNames: booking_id
+            constraintName: uq_invoice_booking
+
+        - addUniqueConstraint:
+            tableName: invoice
+            columnNames: number
+            constraintName: uq_invoice_number
+
+        - sql:
+            sql: |
+              ALTER TABLE invoice
+                  ADD CONSTRAINT ck_invoice_amount CHECK (amount >= 0);
+              ALTER TABLE invoice
+                  ADD CONSTRAINT ck_invoice_status CHECK (status IN (
+                      'ISSUED', 'PAID', 'CANCELLED'
+                  ));

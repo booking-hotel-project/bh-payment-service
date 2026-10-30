@@ -1,0 +1,135 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Payment API Response Models",
+    "version": "1.0.0",
+    "description": "Модели ответов API платежей",
+    "contact": {
+      "email": "dsafoev40@gmail.com"
+    }
+  },
+  "paths": {
+  },
+  "components": {
+    "schemas": {
+      "InvoiceResponse": {
+        "type": "object",
+        "description": "Счёт на оплату брони",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ISSUED",
+              "PAID",
+              "CANCELLED"
+            ]
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "bookingId",
+          "number",
+          "amount",
+          "currency",
+          "status",
+          "issuedAt"
+        ]
+      },
+      "PaymentResponse": {
+        "type": "object",
+        "description": "Платёж",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "COMPLETED",
+              "FAILED",
+              "REFUNDED"
+            ]
+          },
+          "provider": {
+            "type": "string"
+          },
+          "providerRef": {
+            "type": "string",
+            "nullable": true
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "ONLINE",
+              "CASH",
+              "TERMINAL"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "invoice": {
+            "$ref": "#/components/schemas/InvoiceResponse"
+          }
+        },
+        "required": [
+          "id",
+          "bookingId",
+          "userId",
+          "amount",
+          "currency",
+          "status",
+          "provider",
+          "channel"
+        ]
+      }
+    }
+  }
+}

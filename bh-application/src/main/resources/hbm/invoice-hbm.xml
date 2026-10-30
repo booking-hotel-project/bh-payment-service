@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE hibernate-mapping PUBLIC
+        "-//Hibernate/Hibernate Mapping DTD 3.0//EN"
+        "http://www.hibernate.org/dtd/hibernate-mapping-3.0.dtd">
+
+<hibernate-mapping package="ru.booking.hotel.domain.payment">
+
+    <class name="ru.booking.hotel.domain.payment.Invoice" table="invoice">
+        <id name="id" column="id" type="java.util.UUID">
+            <generator class="org.hibernate.id.UUIDGenerator"/>
+        </id>
+
+        <property name="bookingId" column="booking_id" not-null="true" type="java.util.UUID"/>
+        <property name="number"    column="number"     not-null="true" unique="true"/>
+        <property name="amount"    column="amount"     not-null="true" type="java.math.BigDecimal"/>
+        <property name="currency"  column="currency"   not-null="true"/>
+        <property name="status"    column="status"     not-null="true">
+            <type name="org.hibernate.type.EnumType">
+                <param name="enumClass">ru.booking.hotel.domain.payment.InvoiceStatus</param>
+                <param name="useNamed">true</param>
+            </type>
+        </property>
+        <property name="issuedAt"  column="issued_at"  not-null="true" type="java.time.OffsetDateTime"/>
+        <property name="paidAt"    column="paid_at"    type="java.time.OffsetDateTime"/>
+    </class>
+
+</hibernate-mapping>

@@ -1,0 +1,94 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261026-1_create_payment_table
+      author: Safoev.DZ
+      changes:
+        - createTable:
+            tableName: payment
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: booking_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: amount
+                  type: numeric(12,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: currency
+                  type: varchar(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: provider
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: provider_ref
+                  type: varchar(255)
+              - column:
+                  name: channel
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+
+        - addUniqueConstraint:
+            tableName: payment
+            columnNames: booking_id
+            constraintName: uq_payment_booking
+
+        - addUniqueConstraint:
+            tableName: payment
+            columnNames: provider_ref
+            constraintName: uq_payment_provider_ref
+
+        - sql:
+            sql: |
+              ALTER TABLE payment
+                  ADD CONSTRAINT ck_payment_amount CHECK (amount >= 0);
+              ALTER TABLE payment
+                  ADD CONSTRAINT ck_payment_status CHECK (status IN (
+                      'PENDING', 'COMPLETED', 'FAILED', 'REFUNDED'
+                  ));
+              ALTER TABLE payment
+                  ADD CONSTRAINT ck_payment_channel CHECK (channel IN (
+                      'ONLINE', 'CASH', 'TERMINAL'
+                  ));
+
+        - createIndex:
+            indexName: ix_payment_status
+            tableName: payment
+            columns:
+              - column:
+                  name: status

@@ -1,0 +1,10 @@
+databaseChangeLog:
+  - include:
+      relativeToChangelogFile: true
+      file: db.20261026-1_create_payment_table.yaml
+  - include:
+      relativeToChangelogFile: true
+      file: db.20261026-2_create_refund_table.yaml
+  - include:
+      relativeToChangelogFile: true
+      file: db.20261026-3_create_invoice_table.yaml

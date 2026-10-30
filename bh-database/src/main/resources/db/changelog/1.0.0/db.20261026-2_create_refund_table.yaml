@@ -1,0 +1,76 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261026-2_create_refund_table
+      author: Safoev.DZ
+      changes:
+        - createTable:
+            tableName: refund
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: payment_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: amount
+                  type: numeric(12,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: currency
+                  type: varchar(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: provider_refund_ref
+                  type: varchar(255)
+              - column:
+                  name: reason
+                  type: varchar(255)
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            constraintName: fk_refund_payment
+            baseTableName: refund
+            baseColumnNames: payment_id
+            referencedTableName: payment
+            referencedColumnNames: id
+            onDelete: CASCADE
+
+        - sql:
+            sql: |
+              ALTER TABLE refund
+                  ADD CONSTRAINT ck_refund_amount CHECK (amount >= 0);
+              ALTER TABLE refund
+                  ADD CONSTRAINT ck_refund_status CHECK (status IN (
+                      'PENDING', 'COMPLETED', 'FAILED'
+                  ));
+
+        - createIndex:
+            indexName: ix_refund_payment_id
+            tableName: refund
+            columns:
+              - column:
+                  name: payment_id

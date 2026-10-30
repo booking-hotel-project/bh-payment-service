@@ -1,0 +1,89 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Payment API Commands",
+    "version": "1.0.0",
+    "description": "Команды API платежей, возвратов и счетов",
+    "contact": {
+      "email": "dsafoev40@gmail.com"
+    }
+  },
+  "paths": {
+  },
+  "components": {
+    "schemas": {
+      "PaymentWebhookRequest": {
+        "type": "object",
+        "description": "Callback от платёжного провайдера",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Идентификатор события провайдера"
+          },
+          "providerRef": {
+            "type": "string",
+            "description": "Ссылка на транзакцию у провайдера"
+          },
+          "status": {
+            "type": "string",
+            "description": "Результат платежа",
+            "enum": [
+              "COMPLETED",
+              "FAILED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Причина ошибки"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Время события у провайдера"
+          }
+        },
+        "required": [
+          "providerRef",
+          "status"
+        ]
+      },
+      "CreateStaffPaymentRequest": {
+        "type": "object",
+        "description": "Приём оплаты на стойке администратором",
+        "properties": {
+          "bookingId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Идентификатор брони"
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0,
+            "multipleOf": 0.01
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3,
+            "example": "RUB"
+          },
+          "channel": {
+            "type": "string",
+            "description": "Канал оплаты на месте",
+            "enum": [
+              "CASH",
+              "TERMINAL"
+            ]
+          }
+        },
+        "required": [
+          "bookingId",
+          "amount",
+          "currency",
+          "channel"
+        ]
+      }
+    }
+  }
+}

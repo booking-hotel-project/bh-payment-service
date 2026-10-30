@@ -1,0 +1,59 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/bh_payment
+    username: postgres
+    password: 233122
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: none
+    mapping-resources:
+      - hbm/payment-hbm.xml
+      - hbm/refund-hbm.xml
+      - hbm/invoice-hbm.xml
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    client-id: bh-payment-service
+    admin:
+      fail-fast: false
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      group-id: bh-payment-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      enable-auto-commit: false
+    listener:
+      ack-mode: record
+      missing-topics-fatal: false
+
+server:
+  port: 8085
+
+openapi:
+  base-path: /api
+  payment:
+    base-path: ${openapi.base-path}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+
+app:
+  payment:
+    provider: mock
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET:mock-webhook-secret}
+  kafka:
+    topics:
+      payment-requested: payment.requested
+      payment-completed: payment.completed
+      payment-failed: payment.failed
+      refund-requested: refund.requested
+      refund-completed: refund.completed
+      refund-failed: refund.failed
