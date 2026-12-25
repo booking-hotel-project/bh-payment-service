@@ -2,3 +2,6 @@ databaseChangeLog:
   - include:
       relativeToChangelogFile: true
       file: 1.0.0/db.version-master.yaml
+  - include:
+      relativeToChangelogFile: true
+      file: audit-proof/db.changelog-master.yaml

@@ -10,6 +10,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 public record PaymentCompletedEvent(
         UUID eventId,
         UUID bookingId,
+        UUID userId,
         UUID paymentId,
         BigDecimal amount,
         String currency,

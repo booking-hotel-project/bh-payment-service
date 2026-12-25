@@ -49,6 +49,7 @@ public class PaymentEventPublisher {
                 new PaymentCompletedEvent(
                         UUID.randomUUID(),
                         payment.getBookingId(),
+                        payment.getUserId(),
                         payment.getId(),
                         payment.getAmount(),
                         payment.getCurrency(),
@@ -64,6 +65,7 @@ public class PaymentEventPublisher {
                 new PaymentFailedEvent(
                         UUID.randomUUID(),
                         payment.getBookingId(),
+                        payment.getUserId(),
                         payment.getId(),
                         reasonCode,
                         message,
@@ -81,6 +83,7 @@ public class PaymentEventPublisher {
                         refund.getId(),
                         payment.getId(),
                         payment.getBookingId(),
+                        payment.getUserId(),
                         refund.getAmount(),
                         refund.getCurrency(),
                         OffsetDateTime.now()

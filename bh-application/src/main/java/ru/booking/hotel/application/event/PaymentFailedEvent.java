@@ -9,6 +9,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 public record PaymentFailedEvent(
         UUID eventId,
         UUID bookingId,
+        UUID userId,
         UUID paymentId,
         String reasonCode,
         String message,

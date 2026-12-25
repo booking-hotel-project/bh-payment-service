@@ -12,6 +12,7 @@ public record RefundCompletedEvent(
         UUID refundId,
         UUID paymentId,
         UUID bookingId,
+        UUID userId,
         BigDecimal amount,
         String currency,
         OffsetDateTime occurredAt

@@ -4,11 +4,14 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import ru.safoev.audit.aop.Audit;
+import ru.safoev.audit.aop.AuditDetail;
 import ru.booking.hotel.application.api.payment.model.CreateStaffPaymentRequest;
 import ru.booking.hotel.application.api.payment.model.InvoiceResponse;
 import ru.booking.hotel.application.api.payment.model.PaymentResponse;
@@ -16,6 +19,8 @@ import ru.booking.hotel.application.api.payment.model.PaymentWebhookRequest;
 import ru.booking.hotel.application.kafka.PaymentEventPublisher;
 import ru.booking.hotel.application.provider.PaymentProviderClient;
 import ru.booking.hotel.domain.error.BusinessException;
+import ru.booking.hotel.domain.error.ForbiddenException;
+import ru.booking.hotel.domain.error.SecurityErrorReason;
 import ru.booking.hotel.domain.error.CommonErrorReason;
 import ru.booking.hotel.domain.error.NotFoundException;
 import ru.booking.hotel.domain.error.ValidationException;
@@ -48,6 +53,15 @@ public class PaymentApplicationService {
     PaymentProviderClient paymentProviderClient;
     PaymentEventPublisher eventPublisher;
 
+    @Audit(
+            eventType = "PAYMENT_REQUESTED",
+            actorId = "#userId",
+            targetId = "#bookingId",
+            details = {
+                    @AuditDetail(key = "amount", value = "#amount"),
+                    @AuditDetail(key = "currency", value = "#currency")
+            }
+    )
     @Transactional
     public PaymentResponse handlePaymentRequested(
             UUID bookingId, UUID userId, BigDecimal amount, String currency) {
@@ -103,6 +117,15 @@ public class PaymentApplicationService {
         return toResponse(payment);
     }
 
+    @Audit(
+            eventType = "REFUND_REQUESTED",
+            targetId = "#bookingId",
+            details = {
+                    @AuditDetail(key = "amount", value = "#amount"),
+                    @AuditDetail(key = "currency", value = "#currency"),
+                    @AuditDetail(key = "reason", value = "#reason")
+            }
+    )
     @Transactional
     public void handleRefundRequested(
             UUID bookingId, BigDecimal amount, String currency, String reason) {
@@ -187,6 +210,14 @@ public class PaymentApplicationService {
         }
     }
 
+    @Audit(
+            eventType = "PAYMENT_WEBHOOK",
+            targetId = "#result.bookingId",
+            details = {
+                    @AuditDetail(key = "providerRef", value = "#request.providerRef"),
+                    @AuditDetail(key = "status", value = "#request.status")
+            }
+    )
     @Transactional
     public PaymentResponse handleWebhook(PaymentWebhookRequest request) {
         if (request == null || request.getProviderRef() == null || request.getStatus() == null) {
@@ -254,6 +285,14 @@ public class PaymentApplicationService {
         throw validation("Некорректный статус webhook");
     }
 
+    @Audit(
+            eventType = "PAYMENT_STAFF_CREATED",
+            targetId = "#result.bookingId",
+            details = {
+                    @AuditDetail(key = "amount", value = "#request.amount"),
+                    @AuditDetail(key = "channel", value = "#request.channel")
+            }
+    )
     @Transactional
     public PaymentResponse createStaffPayment(CreateStaffPaymentRequest request) {
         if (request == null || request.getBookingId() == null) {
@@ -304,6 +343,61 @@ public class PaymentApplicationService {
         eventPublisher.publishPaymentCompleted(payment);
 
         log.info("Оплата на стойке принята: bookingId={}, paymentId={}", payment.getBookingId(), payment.getId());
+        return toResponse(payment);
+    }
+
+    @Audit(
+            eventType = "PAYMENT_MOCK_COMPLETED",
+            actorId = "#requesterId",
+            targetId = "#bookingId",
+            details = {
+                    @AuditDetail(key = "amount", value = "#result.amount"),
+                    @AuditDetail(key = "currency", value = "#result.currency"),
+                    @AuditDetail(key = "providerRef", value = "#result.providerRef")
+            }
+    )
+    @Transactional
+    public PaymentResponse mockPay(UUID bookingId, UUID requesterId, Set<String> roles) {
+        Payment payment = paymentRepository.findByBookingId(bookingId)
+                .orElseThrow(() -> new NotFoundException(
+                        PaymentErrorReason.PaymentNotFoundByBookingErrorReason.builder()
+                                .bookingId(bookingId)
+                                .build()
+                ));
+
+        boolean staff = roles != null
+                && (roles.contains("ADMIN") || roles.contains("MANAGER"));
+        if (requesterId == null
+                || (!requesterId.equals(payment.getUserId()) && !staff)) {
+            throw new ForbiddenException(
+                    SecurityErrorReason.AccessDeniedErrorReason.builder().build());
+        }
+
+        if (payment.getStatus() == PaymentStatus.COMPLETED) {
+            return toResponse(payment);
+        }
+        if (payment.getStatus() != PaymentStatus.PENDING) {
+            throw invalidTransition(payment, "mock-pay");
+        }
+
+        OffsetDateTime now = OffsetDateTime.now();
+        if (payment.getProviderRef() == null || payment.getProviderRef().isBlank()) {
+            payment.setProviderRef("mock-pay-" + UUID.randomUUID());
+        }
+        payment.setStatus(PaymentStatus.COMPLETED);
+        payment.setUpdatedAt(now);
+        paymentRepository.update(payment);
+
+        invoiceRepository.findByBookingId(payment.getBookingId()).ifPresent(invoice -> {
+            invoice.setStatus(InvoiceStatus.PAID);
+            invoice.setPaidAt(now);
+            invoiceRepository.update(invoice);
+        });
+
+        eventPublisher.publishPaymentCompleted(payment);
+
+        log.info("Mock-платёж подтверждён: paymentId={}, bookingId={}",
+                payment.getId(), payment.getBookingId());
         return toResponse(payment);
     }
 

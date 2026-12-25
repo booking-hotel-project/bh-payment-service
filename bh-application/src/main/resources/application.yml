@@ -57,3 +57,20 @@ app:
       refund-requested: refund.requested
       refund-completed: refund.completed
       refund-failed: refund.failed
+
+audit-proof:
+  enabled: true
+  chain-id: payment
+  web:
+    enabled: true
+  keys:
+    enabled: true
+    provider: auto
+    algorithm: Ed25519
+    key-id: hotel-payment-local
+    auto:
+      directory: /app/audit-keys/payment
+  checkpoints:
+    enabled: true
+    initial-delay: PT5S
+    fixed-delay: PT10S
